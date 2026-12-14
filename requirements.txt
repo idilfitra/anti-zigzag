@@ -1,0 +1,8 @@
+numpy==2.4.5
+scipy==1.17.1
+torch==2.12.0
+gymnasium==1.2.3
+stable-baselines3==2.8.0
+mujoco==3.16.0
+matplotlib==3.10.9
+pillow==12.2.0

@@ -1,0 +1,14 @@
+{
+ "description": "factors of runs R1 and R2. R1: AZ sign penalty in the reward (method CAPSL2 + rz_K). R2: AZ term in Zou form in the policy loss (method AZCAPS, form zou).",
+ "R1": {
+  "K": 0.03719,
+  "formula": "r_{t+1} <- float32(float64(float32(r_env)) - K u_{t+1}), u_{t+1} = g(o_t) ReLU(-tanh(3 w_t) tanh(3 w_{t+1})), w = executed angular action (clipped to [-1, 1]), nominal gate g (0.3 / 0.5 / 0.3) on o_t, pairs within an episode, penalty also on terminal/timeout steps, no penalty on the first step of an episode",
+  "rule": "K = 0.3 / per-episode mean of sum_t g(o_t) ReLU(-tanh(3 w_t) tanh(3 w_{t+1})), measured with sampled actions of the CAPS-L2 0.02 policy (dense01, hard79, final models of 5 seeds, 400 episodes per seed), so the mean penalty is 0.3 per episode"
+ },
+ "R2": {
+  "lambda": 1.6002,
+  "lambda_nominal": 1.75,
+  "formula": "L = lambda E[g(s_t) 1[w_t w_t+1 < 0] (w_t+1 - w_t)^2], w = mu(s)[1] (policy mean, as in AZ; no tanh)",
+  "rule": "lambda = round(1.75 x E[g p_sign] / E[g p_zou], 4) on the nominal-test traces of CAPS-L2 0.02 (dense01, hard79, 5 seeds), w = angular component of the raw action, pairs within an episode"
+ }
+}

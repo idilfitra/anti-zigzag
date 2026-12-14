@@ -1,0 +1,14 @@
+{
+ "description": "factors of run R1b: AZ sign penalty in the reward (method CAPSL2 + rz_K) with K = 3 x K of R1. The R2 block is the same as in ablation_k01 (R2 runs use ablation_k01).",
+ "R1": {
+  "K": 0.1116,
+  "formula": "r_{t+1} <- float32(float64(float32(r_env)) - K u_{t+1}), u_{t+1} = g(o_t) ReLU(-tanh(3 w_t) tanh(3 w_{t+1})), w = executed angular action (clipped to [-1, 1]), nominal gate g (0.3 / 0.5 / 0.3) on o_t, pairs within an episode, penalty also on terminal/timeout steps, no penalty on the first step of an episode",
+  "rule": "K = 3 x K of R1 (0.03719), rounded to 4 significant digits; mean penalty about 0.9 per episode"
+ },
+ "R2": {
+  "lambda": 1.6002,
+  "lambda_nominal": 1.75,
+  "formula": "L = lambda E[g(s_t) 1[w_t w_t+1 < 0] (w_t+1 - w_t)^2], w = mu(s)[1] (policy mean, as in AZ; no tanh)",
+  "rule": "lambda = round(1.75 x E[g p_sign] / E[g p_zou], 4) on the nominal-test traces of CAPS-L2 0.02 (dense01, hard79, 5 seeds), w = angular component of the raw action, pairs within an episode"
+ }
+}

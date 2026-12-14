@@ -1,0 +1,9 @@
+{
+ "description": "TurtleBot3 Burger wheel-motor parameters (first-order time constant and saturation angular speed) calibrated against the MuJoCo model; read by core/burger_env.py",
+ "parameter": {
+  "w_lim_left_rads": 6.388072223309775,
+  "tau_left_s": 0.01536800211577557,
+  "w_lim_right_rads": 6.388072218306428,
+  "tau_right_s": 0.015368019099819868
+ }
+}
