@@ -187,12 +187,60 @@ python run_robustness.py --model results/dense01/run/AZCAPS-t0p02-s0p02-sg0p05-z
 Each condition uses the same 300 episodes as the nominal test. Results go to `results/robustness/<model name>/`
 unless you pass `--out`.
 
+## Motor energy
+
+```
+python measure_energy.py --model <..._final.zip> --reward dense01 --method AZCAPS --map hard79 --seed 167 --condition nominal A B C F10
+python measure_energy.py --model <backbone ..._final.zip> --reward dense01 --method CAPSL2 --map hard79 --seed 167 --condition nominal A B C F10
+python analyze_energy.py
+```
+
+`measure_energy.py` runs a final model on the 300 test episodes, in the nominal test or in a robustness condition
+(the disturbances come from `run_robustness.py`), and reads both wheel motors after every 1 ms physics step. The
+energy per metre of one model is
+
+E_m = Σ max(τ ω, 0) Δt / Σ L
+
+summed over both wheels, all steps and all 300 episodes, failed episodes included. τ is the net motor torque (servo
+torque minus the back-EMF damping), ω the wheel speed, Δt = 1 ms, and L the path length of an episode. Work with
+τ ω < 0, when the motor holds the wheel back, counts as zero: no energy returns to the battery.
+
+`analyze_energy.py` pairs each AZ + backbone model with its backbone model of the same map, condition and training
+seed, and prints the mean over the seeds of 100 (E_m,AZ − E_m,backbone) / E_m,backbone with a 95 % t interval. This is
+the ΔE_m column of Table III (nominal test) and the energy result of Section V-E (conditions A, B, C, F10). Results go
+to `results/energy/<model name>/<condition>.json` (summary and per-episode values) and `.npz` (per control step).
+One condition of one model takes 5 to 10 minutes on one core.
+
+Motor model values, all in `src/sim/tb3_mujoco/`:
+
+| Quantity | Value | Source |
+|---|---|---|
+| Motor | XL430-W250 at 12 V | Table I |
+| Stall torque, stall current | 1.5 N m, 1.4 A | XL430-W250 datasheet (`tb3_specs.py`) |
+| No-load speed | 61 rpm = 6.39 rad/s | datasheet |
+| Back-EMF damping b | 1.5 / 6.39 = 0.235 N m s/rad | the two datasheet values |
+| Servo gain kv | 0.2 N m s/rad | simulator setting (`DEFAULT_KV` in `tb3_world.py`) |
+| Rotor inertia at the wheel | 5 × 10⁻³ kg m² | estimate (`DEFAULT_ARMATURE` in `tb3_world.py`); not in the datasheet |
+
+The wheel command is multiplied by (kv + b) / kv, so the wheel reaches the commanded speed at steady state.
+E_m leaves out the copper loss of the windings and the driver losses. Each JSON also holds a copper-loss estimate
+k Σ τ² Δt with k = V I_stall / τ_stall² = 12 × 1.4 / 1.5² = 7.47, which assumes a current proportional to the
+torque; `analyze_energy.py --copper` repeats the comparison with this estimate added.
+
+The rotor inertia changes the absolute energy but hardly the comparison. `--rotor-inertia 1e-3` and `--rotor-inertia 1e-2`
+rerun a model with 0.2 and 2 times the value. In our runs (first 100 test episodes, five seeds, nine AZ + backbone
+pairs), E_m changed by factors of about 0.33 and 1.84, while ΔE_m moved by at most 0.9 percentage points.
+
+On our machine, `measure_energy.py` with the versions in `requirements.txt` gave per-step energies identical to the
+values behind the paper.
+
 ## Layout
 
 | Path | Content |
 |---|---|
 | `run_experiment.py` | train and test one run |
 | `run_robustness.py` | robustness test |
+| `measure_energy.py`, `analyze_energy.py` | wheel-motor energy and the AZ + backbone versus backbone comparison |
 | `plot_trajectories.py`, `render_mujoco_gif.py` | trajectory plot and MuJoCo animation of one test episode |
 | `runs.csv` | the 593 runs |
 | `figures/` | the figures shown above |
